@@ -1,5 +1,45 @@
 # Changelog
 
+## [2.0.5] - 2026-12-18
+
+### Added
+
+- **Exact custom-width editing.** The picker menu now carries a number input
+  with − / + buttons (±10px). Enter or blurring the field commits a value and
+  switches to `Custom` while keeping the menu open; Escape discards the draft.
+  Values are clamped to the live column range `640px` to
+  `max(640px, column − 176px)`. Native handle drags and the first-use drag
+  guide still record custom widths, and the editor is localized in all eight
+  shipped languages with accessible labels.
+- **First-run hint.** A fresh install shows a one-time bubble next to the
+  floating button ("Resize the chat width here") and keeps the button fully
+  visible until the hint disappears. Clicking the button, picking a tier,
+  dragging a handle, or the 8-second timeout records `dsh.widthTierHintSeen`;
+  the hint is not shown again. Profiles that already have a saved tier or
+  custom width skip it.
+
+### Changed
+
+- **DSH compatibility is declared.** `engines.dsh` is now
+  `>=0.2.2-rc.3 <0.4.0`, covering DSH 0.2.x and 0.3.x. The package
+  description and both READMEs state the same range, and the badge reads
+  `DSH 0.2.x / 0.3.x`. Versions outside the range are rejected at load.
+- **React 19 development toolchain.** `react` and `react-dom` are now
+  `^19.3.1`, and `@types/react` / `@types/react-dom` are `~19.3`, matching the
+  React 19 runtime that DSH already provides through its shared module table.
+  Sources needed no changes; the client bundle's only functional additions
+  are the two features above.
+
+### Verified
+
+- **Checked against DSH 0.3.0-rc.4 in the live Web UI.** The existing 61
+  end-to-end checks (tiers, clamping, persistence, sidebar collapse, drag
+  guide, native handle takeover, narrow drawer, English locale, console
+  cleanliness) still pass, and 15 new checks cover the first-run hint, typed
+  custom widths, 10px steps, out-of-range clamping and Escape cancellation:
+  76 checks in all. 55 unit tests pass (13 new), along with typecheck, build
+  and `verify:client`.
+
 ## [2.0.4] - 2026-11-25
 
 ### Fixed

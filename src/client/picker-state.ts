@@ -50,7 +50,34 @@ export interface PickerSnapshot {
 	pulse: number;
 	button: PickerButtonState;
 	items: readonly PickerMenuItemState[];
+	custom: PickerCustomEditorState;
+	hint: PickerHintState;
 	guide: PickerGuideState;
+}
+
+/** Resolved state of the menu's custom-width editor. */
+export interface PickerCustomEditorState {
+	/** Recorded custom width (px), or null before a value is set. */
+	value: number | null;
+	/** Width a first edit starts from (px) when no custom value is recorded. */
+	base: number;
+	/** Smallest width the editor accepts (px). */
+	min: number;
+	/** Largest width the editor accepts right now (px). */
+	max: number;
+	/** Step used by the decrease / increase buttons and number input (px). */
+	step: number;
+	/** Localized accessible label of the width input. */
+	label: string;
+	/** Localized accessible labels of the step buttons. */
+	decreaseLabel: string;
+	increaseLabel: string;
+}
+
+/** First-run hint pointing at the floating picker. */
+export interface PickerHintState {
+	visible: boolean;
+	text: string;
 }
 
 /** Observable source consumed by the slot renderer's `usePicker` hook. */
@@ -64,6 +91,10 @@ export interface PickerActions {
 	toggleMenu(): void;
 	closeMenu(): void;
 	selectTier(tier: TierId): void;
+	/** Set an exact custom width (px), clamped to the editor's range. */
+	setCustomWidth(px: number): void;
+	/** Step the custom width (px) from its recorded value or current width. */
+	stepCustomWidth(delta: number): void;
 	cancelGuide(): void;
 	/** Report the rendered guide width so placement uses the real bubble size. */
 	measureGuide(width: number): void;

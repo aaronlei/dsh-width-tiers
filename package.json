@@ -1,7 +1,7 @@
 {
   "name": "dsh-width-tiers",
-  "version": "2.0.4",
-  "description": "DSH Web client plugin: chat content width tiers (standard / medium / wide / ultra / full / custom) with a floating picker button. Mounts into the app's shell.overlay slot on DSH 0.2.x and drives the native width axis, so the built-in drag handles keep working. UI copy follows the app language (zh / en / ja / es / fr / de / ru / pt).",
+  "version": "2.0.5",
+  "description": "DSH Web client plugin: chat content width tiers (standard / medium / wide / ultra / full / custom) with a floating picker button. Mounts into the app's shell.overlay slot on DSH 0.2.x / 0.3.x (>=0.2.2-rc.3 <0.4.0) and drives the native width axis, so the built-in drag handles keep working. UI copy follows the app language (zh / en / ja / es / fr / de / ru / pt).",
   "license": "MIT",
   "author": "aaronlei",
   "publishConfig": {
@@ -60,17 +60,18 @@
     "prepack": "tsdown"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18",
+    "dsh": ">=0.2.2-rc.3 <0.4.0"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "26.6.5",
-    "@types/react": "18.3.27",
-    "@types/react-dom": "18.3.7",
+    "@types/react": "~19.3",
+    "@types/react-dom": "~19.3",
     "jsdom": "^30.1.3",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsdown": "0.23.1",
     "typescript": "7.0.2",
     "vitest": "^5.0.5"

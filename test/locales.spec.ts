@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dictionaries, zh, type CopyKey } from "../src/client/locales.ts";
 
-/** Locale ids shipped by DSH 0.2.2; other languages fall back to English. */
+/** Locale ids shipped by DSH; other languages fall back to English. */
 const SHIPPED_LOCALES = ["zh", "en", "ja", "es", "fr", "de", "ru", "pt"];
 
 /** Named `{placeholder}` tokens of one template, sorted for comparison. */
@@ -10,7 +10,7 @@ function placeholders(template: string): string[] {
 }
 
 describe("locales", () => {
-	it("ships exactly the languages DSH 0.2.2 offers", () => {
+	it("ships exactly the languages DSH offers", () => {
 		expect(Object.keys(dictionaries)).toEqual(SHIPPED_LOCALES);
 	});
 

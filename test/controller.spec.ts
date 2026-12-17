@@ -7,7 +7,9 @@ import {
 import {
 	APP_PREF_KEY,
 	CUSTOM_KEY,
+	FIRST_RUN_HINT_MS,
 	GUIDE_ATTR,
+	HINT_KEY,
 	KEY,
 	TIER_ATTR,
 } from "../src/client/constants.ts";
@@ -250,6 +252,101 @@ describe("width tiers controller", () => {
 		expect(state.guide.text).toBe("1100px");
 		expect(localStorage.getItem(CUSTOM_KEY)).toBe("1100");
 		expect(state.items.find((item) => item.id === "custom")?.value).toBe("1100px");
+	});
+
+	it("sets an exact custom width from the menu editor while keeping it open", () => {
+		const c = makeController();
+		c.actions.toggleMenu();
+		c.actions.setCustomWidth(1000);
+		const state = c.source.getSnapshot();
+
+		expect(state.tier).toBe("custom");
+		expect(state.menuOpen).toBe(true);
+		expect(state.guide.active).toBe(false);
+		expect(state.items.find((item) => item.id === "custom")?.value).toBe("1000px");
+		expect(root.style.getPropertyValue("--dsh-chat-user-width")).toBe("1000px");
+		expect(localStorage.getItem(CUSTOM_KEY)).toBe("1000");
+		expect(localStorage.getItem(KEY)).toBe("custom");
+		expect(localStorage.getItem(APP_PREF_KEY)).toBe("1000");
+	});
+
+	it("clamps an edited custom width to the live column range", () => {
+		const c = makeController();
+		c.actions.setCustomWidth(50);
+		expect(localStorage.getItem(CUSTOM_KEY)).toBe("640");
+		expect(root.style.getPropertyValue("--dsh-chat-user-width")).toBe("640px");
+
+		c.actions.setCustomWidth(9999);
+		expect(localStorage.getItem(CUSTOM_KEY)).toBe("1824");
+		expect(root.style.getPropertyValue("--dsh-chat-user-width")).toBe("1824px");
+	});
+
+	it("steps the custom width from the current width before any custom value", () => {
+		const c = makeController();
+		/* The root resolves 748px through the mocked computed style. */
+		c.actions.stepCustomWidth(10);
+		expect(localStorage.getItem(CUSTOM_KEY)).toBe("758");
+		expect(c.source.getSnapshot().tier).toBe("custom");
+		expect(root.style.getPropertyValue("--dsh-chat-user-width")).toBe("758px");
+
+		c.actions.stepCustomWidth(10);
+		expect(localStorage.getItem(CUSTOM_KEY)).toBe("768");
+	});
+
+	it("steps from the recorded custom width", () => {
+		localStorage.setItem(CUSTOM_KEY, "1000");
+		const c = makeController();
+		c.actions.stepCustomWidth(-10);
+		expect(localStorage.getItem(CUSTOM_KEY)).toBe("990");
+		expect(localStorage.getItem(KEY)).toBe("custom");
+		expect(root.style.getPropertyValue("--dsh-chat-user-width")).toBe("990px");
+	});
+
+	it("ends a pending first-use custom guide when an exact width is set", () => {
+		const c = makeController();
+		c.actions.selectTier("custom");
+		expect(c.source.getSnapshot().guide.active).toBe(true);
+		c.actions.setCustomWidth(1000);
+		const state = c.source.getSnapshot();
+		expect(state.guide.active).toBe(false);
+		expect(state.tier).toBe("custom");
+		expect(document.body.getAttribute(GUIDE_ATTR)).toBeNull();
+	});
+
+	it("shows the first-run hint once and records the dismissal", () => {
+		const c = makeController();
+		let state = c.source.getSnapshot();
+		expect(state.hint.visible).toBe(true);
+		expect(state.hint.text).toBe(zh["hint.firstRun"]);
+
+		c.actions.toggleMenu();
+		state = c.source.getSnapshot();
+		expect(state.hint.visible).toBe(false);
+		expect(localStorage.getItem(HINT_KEY)).toBe("1");
+
+		c.dispose();
+		controller = undefined;
+		const again = makeController();
+		expect(again.source.getSnapshot().hint.visible).toBe(false);
+	});
+
+	it("does not show the first-run hint when a tier was already saved", () => {
+		localStorage.setItem(KEY, "standard");
+		const c = makeController();
+		expect(c.source.getSnapshot().hint.visible).toBe(false);
+	});
+
+	it("dismisses the first-run hint after its timeout", () => {
+		vi.useFakeTimers();
+		try {
+			const c = makeController();
+			expect(c.source.getSnapshot().hint.visible).toBe(true);
+			vi.advanceTimersByTime(FIRST_RUN_HINT_MS);
+			expect(c.source.getSnapshot().hint.visible).toBe(false);
+			expect(localStorage.getItem(HINT_KEY)).toBe("1");
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it("ends the guide on pointercancel", () => {

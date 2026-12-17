@@ -11,7 +11,7 @@
   <a href="https://github.com/aaronlei/dsh-width-tiers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/aaronlei/dsh-width-tiers?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square"></a>
   <a href="https://www.npmjs.com/package/dsh-width-tiers"><img alt="Node version" src="https://img.shields.io/node/v/dsh-width-tiers?style=flat-square"></a>
-  <a href="#兼容性"><img alt="DSH 0.2.x" src="https://img.shields.io/badge/DSH-0.2.x-blue?style=flat-square"></a>
+  <a href="#兼容性"><img alt="DSH 0.2.x / 0.3.x" src="https://img.shields.io/badge/DSH-0.2.x%20%7C%200.3.x-blue?style=flat-square"></a>
 </p>
 
 ## 档位
@@ -23,7 +23,7 @@
 | 宽 | 1280px | 不动 |
 | 超宽 | 1400px | 不动 |
 | 全宽 | `max(640px, 列宽 − 176px)` | 收起为图标轨道 |
-| 自定义 | 原生拖拽记录的宽度 | 不动 |
+| 自定义 | 原生拖拽记录或菜单输入的宽度 | 不动 |
 
 固定档和自定义宽度会被应用钳制到 `max(640px, 列宽 − 176px)`；标准档
 使用应用默认的 680–880px。菜单按档位定义显示名义宽度（1120/1280/1400），
@@ -37,6 +37,9 @@
   `dsh.conversation.contentWidth`），自带拖拽手柄始终可用。
 - 记住当前档位，下次打开自动恢复；安装前用原生手柄拖出的宽度会作为
   「自定义」接管，状态与实际宽度一致。
+- 可在菜单里直接输入精确的自定义宽度，或用 − / + 按 10px 步进；数值会夹紧到
+  当前列宽的 640px 至上限，原生手柄拖拽仍会记录自定义宽度。
+- 首次安装时出现一次指向选择按钮的提示气泡，提示消失前按钮保持完整显示。
 - 拖动原生手柄时自动收起菜单；落定宽度通过 `aria-live` 状态区播报，读屏可用。
 - 跟随 **设置 → 语言**（中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português），
   包括设置页插件卡片的标题与简介（`locale/<lang>.json`）。
@@ -63,6 +66,8 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 ## 使用
 
 - 点击圆形按钮选择档位。
+- 在菜单输入框里输入自定义宽度并按 Enter，或用 − / + 步进；会切到「自定义」
+  并保持菜单打开，便于继续微调。
 - 首次选择「自定义」会在右侧边缘显示引导；拖动原生手柄记录宽度。
 - 拖动任意原生手柄都会切换到「自定义」；拖拽期间插件让位于应用。
 - 「标准」清除宽度偏好，回到应用默认宽度。
@@ -84,9 +89,10 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 ## 兼容性
 
-- DSH Web 0.2.x，带 `web` profile（`shell.overlay` 插槽与 `slots` 服务）。
-- 宽度轴已按 DSH 0.2.3-alpha.2 与 0.2.2-rc.3 在真实 Web UI 中实测：640px 下限、176px 手柄预留、
-  `--dsh-chat-*` 变量、`data-width-handle`、layout/locale 服务。
+- DSH Web 0.2.x / 0.3.x，带 `web` profile（`shell.overlay` 插槽与 `slots`
+  服务）；`engines.dsh` 声明为 `>=0.2.2-rc.3 <0.4.0`。
+- 宽度轴已按 DSH 0.2.2-rc.3、0.2.3-alpha.2 与 0.3.0-rc.4 在真实 Web UI 中实测：
+  640px 下限、176px 手柄预留、`--dsh-chat-*` 变量、`data-width-handle`、layout/locale 服务。
 - 窄屏适配侧栏抽屉（`data-sidebar-drawer`）：抽屉打开时隐藏选择器；
   软键盘弹出时按钮与菜单随之上移。
 

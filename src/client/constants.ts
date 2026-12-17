@@ -7,6 +7,18 @@ export const OLD_KEY = "dsh.wide";
 /** Last user-dragged width (px), backing the `custom` tier. */
 export const CUSTOM_KEY = "dsh.widthTierCustom";
 
+/** LocalStorage key recording that the first-run hint was shown or dismissed. */
+export const HINT_KEY = "dsh.widthTierHintSeen";
+
+/** Step (px) used by the custom-width editor's decrease / increase buttons. */
+export const CUSTOM_STEP_PX = 10;
+
+/** Upper bound (px) for custom-width edits while no layout box is available. */
+export const CUSTOM_WIDTH_FALLBACK_MAX_PX = 6000;
+
+/** How long the first-run hint stays visible before dismissing itself. */
+export const FIRST_RUN_HINT_MS = 8000;
+
 /** The app's own transcript width preference (ConversationWidthControls). */
 export const APP_PREF_KEY = "dsh.conversation.contentWidth";
 

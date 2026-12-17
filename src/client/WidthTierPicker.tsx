@@ -52,10 +52,21 @@ export function WidthTierPicker({ usePicker, actions }: WidthTierPickerProps) {
 	const guideRef = useRef<HTMLDivElement>(null);
 	const stateRef = useRef(state);
 	const [pulsing, setPulsing] = useState(false);
+	const customDisplay = state.custom.value === null ? "" : String(state.custom.value);
+	const [draft, setDraft] = useState(customDisplay);
+	const skipBlurCommit = useRef(false);
+	const wasMenuOpen = useRef(false);
 
 	useLayoutEffect(() => {
 		stateRef.current = state;
 	}, [state]);
+
+	/* Keep the editor input in step with the controller while the user is not
+	 * typing; reopening the menu also discards an abandoned draft. */
+	useEffect(() => {
+		setDraft(customDisplay);
+		skipBlurCommit.current = false;
+	}, [customDisplay, state.menuOpen]);
 
 	/* Replay the selection ring whenever the controller pulses. */
 	useEffect(() => {
@@ -69,14 +80,18 @@ export function WidthTierPicker({ usePicker, actions }: WidthTierPickerProps) {
 		};
 	}, [state.pulse]);
 
-	/* Opening the menu moves focus to the active row, like a native menu. */
+	/* Opening the menu moves focus to the active row, like a native menu.
+	 * Tier changes while the menu stays open (the custom editor) must not pull
+	 * focus away from the control the user is actually using. */
 	useEffect(() => {
-		if (!state.menuOpen || menuRef.current === null) return;
-		const rows = Array.from(
-			menuRef.current.querySelectorAll<HTMLButtonElement>("button[data-tier]"),
-		);
-		const selected = rows.find((row) => row.dataset.tier === state.tier) ?? rows[0];
-		selected?.focus();
+		if (state.menuOpen && !wasMenuOpen.current && menuRef.current !== null) {
+			const rows = Array.from(
+				menuRef.current.querySelectorAll<HTMLButtonElement>("button[data-tier]"),
+			);
+			const selected = rows.find((row) => row.dataset.tier === state.tier) ?? rows[0];
+			selected?.focus();
+		}
+		wasMenuOpen.current = state.menuOpen;
 	}, [state.menuOpen, state.tier]);
 
 	/* A menu closed from outside (a native handle press) must not leave focus
@@ -94,6 +109,25 @@ export function WidthTierPicker({ usePicker, actions }: WidthTierPickerProps) {
 		const width = guideRef.current?.offsetWidth ?? 0;
 		if (width > 0) actions.measureGuide(width);
 	}, [state.guide.active, state.guide.text, state.guide.mode, actions]);
+
+	const commitDraft = (): void => {
+		const text = draft.trim();
+		if (text === "") {
+			setDraft(customDisplay);
+			return;
+		}
+		const value = Number(text);
+		if (!Number.isFinite(value)) {
+			setDraft(customDisplay);
+			return;
+		}
+		const clamped = Math.min(
+			Math.max(Math.round(value), state.custom.min),
+			state.custom.max,
+		);
+		setDraft(String(clamped));
+		actions.setCustomWidth(clamped);
+	};
 
 	/* Frame-level dismissal: click-away, Escape and the menu's key walk. */
 	useEffect(() => {
@@ -123,16 +157,13 @@ export function WidthTierPicker({ usePicker, actions }: WidthTierPickerProps) {
 				return;
 			}
 			if (!current.menuOpen) return;
-			if (event.key === "Tab") {
-				/* Let Tab move on, but do not leave an orphaned menu. */
-				actions.closeMenu();
-				return;
-			}
+			const active = document.activeElement;
+			/* Let the number input and step buttons handle their own keys. */
+			if (active instanceof Element && active.closest(".dshwm-custom") !== null) return;
 			const rows = Array.from(
 				menuRef.current?.querySelectorAll<HTMLButtonElement>("button[data-tier]") ?? [],
 			);
 			if (rows.length === 0) return;
-			const active = document.activeElement;
 			const index = active === null ? -1 : rows.indexOf(active as HTMLButtonElement);
 			let next = -1;
 			if (event.key === "ArrowDown") next = index < 0 ? 0 : (index + 1) % rows.length;
@@ -154,7 +185,9 @@ export function WidthTierPicker({ usePicker, actions }: WidthTierPickerProps) {
 	const className = [
 		state.button.active ? "active" : "",
 		pulsing ? "pulse" : "",
+		state.hint.visible ? "hint" : "",
 	].filter(Boolean).join(" ");
+	const currentCustom = state.custom.value ?? state.custom.base;
 
 	/* `role="menu"` is exposed only while open: DSH's shortcut service treats
 	 * any `[role="menu"]` in the document as an open modal without checking
@@ -179,6 +212,11 @@ export function WidthTierPicker({ usePicker, actions }: WidthTierPickerProps) {
 				id="dsh-width-menu"
 				role={state.menuOpen ? "menu" : undefined}
 				hidden={!state.menuOpen}
+				onBlur={(event) => {
+					const next = event.relatedTarget;
+					if (next instanceof Node && wrapperRef.current?.contains(next)) return;
+					if (stateRef.current.menuOpen) actions.closeMenu();
+				}}
 			>
 				{state.items.map((item) => (
 					<button
@@ -203,6 +241,63 @@ export function WidthTierPicker({ usePicker, actions }: WidthTierPickerProps) {
 						<span className="dshwm-value">{item.value}</span>
 					</button>
 				))}
+				<div className="dshwm-custom">
+					<button
+						type="button"
+						className="dshwm-step"
+						data-custom-step="down"
+						aria-label={state.custom.decreaseLabel}
+						disabled={currentCustom <= state.custom.min}
+						onClick={() => actions.stepCustomWidth(-state.custom.step)}
+					>
+						−
+					</button>
+					<input
+						id="dsh-width-custom-input"
+						className="dshwm-input"
+						type="number"
+						inputMode="numeric"
+						min={state.custom.min}
+						max={state.custom.max}
+						step={state.custom.step}
+						aria-label={state.custom.label}
+						placeholder={String(state.custom.base)}
+						value={draft}
+						onChange={(event) => setDraft(event.target.value)}
+						onKeyDown={(event) => {
+							if (event.key === "Enter") {
+								event.preventDefault();
+								commitDraft();
+							} else if (event.key === "Escape" || event.key === "Tab") {
+								skipBlurCommit.current = true;
+								setDraft(customDisplay);
+							}
+						}}
+						onBlur={() => {
+							if (skipBlurCommit.current) {
+								skipBlurCommit.current = false;
+								return;
+							}
+							commitDraft();
+						}}
+					/>
+					<span className="dshwm-unit" aria-hidden="true">
+						px
+					</span>
+					<button
+						type="button"
+						className="dshwm-step"
+						data-custom-step="up"
+						aria-label={state.custom.increaseLabel}
+						disabled={currentCustom >= state.custom.max}
+						onClick={() => actions.stepCustomWidth(state.custom.step)}
+					>
+						+
+					</button>
+				</div>
+			</div>
+			<div id="dsh-width-hint" aria-hidden="true" hidden={!state.hint.visible}>
+				{state.hint.text}
 			</div>
 			{/* The guide itself is decorative; the settled width is published
 			 * here once so a screen reader does not narrate every pointermove. */}

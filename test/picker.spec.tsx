@@ -27,6 +27,20 @@ function snapshot(overrides: Partial<PickerSnapshot> = {}): PickerSnapshot {
 			{ id: "full", label: zh["tier.full"], value: "1824px", selected: false },
 			{ id: "custom", label: zh["tier.custom"], value: zh["value.custom.unset"], selected: false },
 		],
+		custom: {
+			value: null,
+			base: 748,
+			min: 640,
+			max: 1824,
+			step: 10,
+			label: zh["custom.width"],
+			decreaseLabel: zh["custom.decrease"],
+			increaseLabel: zh["custom.increase"],
+		},
+		hint: {
+			visible: false,
+			text: zh["hint.firstRun"],
+		},
 		guide: {
 			active: false,
 			dragging: false,
@@ -40,19 +54,38 @@ function snapshot(overrides: Partial<PickerSnapshot> = {}): PickerSnapshot {
 }
 
 /** Interactive wrapper that stands in for the slot renderer's hook binding. */
-function Harness({ initial }: { initial: PickerSnapshot }) {
+function Harness({
+	initial,
+	onSetCustomWidth,
+	onStepCustomWidth,
+}: {
+	initial: PickerSnapshot;
+	onSetCustomWidth?: (px: number) => void;
+	onStepCustomWidth?: (delta: number) => void;
+}) {
 	const [state, setState] = useState(initial);
 	const actions = useMemo<PickerActions>(() => ({
 		toggleMenu: () => setState((current) => ({ ...current, menuOpen: !current.menuOpen })),
 		closeMenu: () => setState((current) => ({ ...current, menuOpen: false })),
 		selectTier: (tier) => setState((current) => ({ ...current, menuOpen: false, tier })),
+		setCustomWidth: (px) => {
+			onSetCustomWidth?.(px);
+			setState((current) => ({
+				...current,
+				tier: "custom",
+				custom: { ...current.custom, value: px },
+			}));
+		},
+		stepCustomWidth: (delta) => {
+			onStepCustomWidth?.(delta);
+		},
 		cancelGuide: () =>
 			setState((current) => ({
 				...current,
 				guide: { ...current.guide, active: false, dragging: false },
 			})),
 		measureGuide: () => {},
-	}), []);
+	}), [onSetCustomWidth, onStepCustomWidth]);
 	return <WidthTierPicker usePicker={(selector) => selector(state)} actions={actions} />;
 }
 
@@ -198,5 +231,89 @@ describe("WidthTierPicker", () => {
 
 		expect(selected?.getAttribute("data-tier")).toBe("wide");
 		expect(selected?.classList.contains("selected")).toBe(true);
+	});
+
+	it("renders the custom-width editor with its value and step buttons", () => {
+		const base = snapshot({ menuOpen: true });
+		const custom = { ...base.custom, value: 1000 };
+		const onStepCustomWidth = vi.fn();
+		const { container } = render(
+			<Harness initial={{ ...base, custom }} onStepCustomWidth={onStepCustomWidth} />,
+		);
+		const input = screen.getByRole("spinbutton", { name: zh["custom.width"] });
+
+		expect((input as HTMLInputElement).value).toBe("1000");
+		expect(input.getAttribute("min")).toBe("640");
+		expect(input.getAttribute("max")).toBe("1824");
+		expect(input.getAttribute("step")).toBe("10");
+		expect(container.querySelector('#dsh-width-menu button[data-tier]')).not.toBeNull();
+
+		fireEvent.click(screen.getByRole("button", { name: zh["custom.increase"] }));
+		expect(onStepCustomWidth).toHaveBeenLastCalledWith(10);
+		fireEvent.click(screen.getByRole("button", { name: zh["custom.decrease"] }));
+		expect(onStepCustomWidth).toHaveBeenLastCalledWith(-10);
+	});
+
+	it("shows the current width as the placeholder before a custom value is set", () => {
+		render(<Harness initial={snapshot({ menuOpen: true })} />);
+		const input = screen.getByRole("spinbutton", {
+			name: zh["custom.width"],
+		}) as HTMLInputElement;
+
+		expect(input.value).toBe("");
+		expect(input.placeholder).toBe("748");
+	});
+
+	it("commits a typed custom width on Enter and clamps it to the editor range", () => {
+		const onSetCustomWidth = vi.fn();
+		render(
+			<Harness
+				initial={snapshot({ menuOpen: true })}
+				onSetCustomWidth={onSetCustomWidth}
+			/>,
+		);
+		const input = screen.getByRole("spinbutton", { name: zh["custom.width"] });
+		fireEvent.change(input, { target: { value: "2000" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+
+		expect(onSetCustomWidth).toHaveBeenCalledWith(1824);
+		expect((input as HTMLInputElement).value).toBe("1824");
+	});
+
+	it("discards a typed custom width on Escape", () => {
+		const onSetCustomWidth = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={snapshot({ menuOpen: true })}
+				onSetCustomWidth={onSetCustomWidth}
+			/>,
+		);
+		const input = screen.getByRole("spinbutton", { name: zh["custom.width"] });
+		fireEvent.change(input, { target: { value: "1200" } });
+		fireEvent.keyDown(input, { key: "Escape" });
+
+		expect(onSetCustomWidth).not.toHaveBeenCalled();
+		expect(container.querySelector("#dsh-width-menu")?.hasAttribute("hidden")).toBe(true);
+	});
+
+	it("renders the first-run hint and keeps the button expanded while it is visible", () => {
+		const { container } = render(
+			<Harness
+				initial={snapshot({ hint: { visible: true, text: zh["hint.firstRun"] } })}
+			/>,
+		);
+		const hint = container.querySelector<HTMLElement>("#dsh-width-hint");
+		const button = screen.getByRole("button", { name: /点击选择档位/ });
+
+		expect(hint?.hasAttribute("hidden")).toBe(false);
+		expect(hint?.textContent).toBe(zh["hint.firstRun"]);
+		expect(button.classList.contains("hint")).toBe(true);
+
+		cleanup();
+		render(<Harness initial={snapshot()} />);
+		const hiddenHint = document.querySelector<HTMLElement>("#dsh-width-hint");
+		const plainButton = screen.getByRole("button", { name: /点击选择档位/ });
+		expect(hiddenHint?.hasAttribute("hidden")).toBe(true);
+		expect(plainButton.classList.contains("hint")).toBe(false);
 	});
 });

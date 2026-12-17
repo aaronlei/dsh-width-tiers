@@ -1,8 +1,13 @@
 import {
 	APP_PREF_KEY,
+	CONTENT_MIN_PX,
 	CUSTOM_KEY,
+	CUSTOM_STEP_PX,
+	CUSTOM_WIDTH_FALLBACK_MAX_PX,
 	FALLBACK_HEAL_MS,
+	FIRST_RUN_HINT_MS,
 	GUIDE_ATTR,
+	HINT_KEY,
 	KEY,
 	KEYBOARD_INSET_VAR,
 	NOMINAL_WIDTH_PX,
@@ -83,6 +88,8 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 	let snapshot: PickerSnapshot;
 	let menuOpen = false;
 	let pulseSeq = 0;
+	let hintVisible = shouldShowFirstRunHint();
+	let hintTimer: number | null = null;
 
 	let guideActive = false;
 	let guideDragging = false;
@@ -145,6 +152,66 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 		} catch {
 			return null;
 		}
+	}
+
+	/* The first-run hint appears once for a fresh install (no recorded tier or
+	 * custom width) and never again once dismissed or timed out. */
+	function shouldShowFirstRunHint(): boolean {
+		try {
+			if (window.localStorage.getItem(HINT_KEY) !== null) return false;
+			if (window.localStorage.getItem(KEY) !== null) return false;
+			if (window.localStorage.getItem(CUSTOM_KEY) !== null) return false;
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	function dismissHint(): void {
+		if (!hintVisible) return;
+		hintVisible = false;
+		if (hintTimer !== null) {
+			window.clearTimeout(hintTimer);
+			hintTimer = null;
+		}
+		try {
+			window.localStorage.setItem(HINT_KEY, "1");
+		} catch {
+			/* storage unavailable: the hint still stays dismissed this session */
+		}
+	}
+
+	function startHintTimer(): void {
+		if (!hintVisible || hintTimer !== null) return;
+		hintTimer = window.setTimeout(() => {
+			hintTimer = null;
+			dismissHint();
+			emit();
+		}, FIRST_RUN_HINT_MS);
+	}
+
+	/* Clamp an edited custom width to the range the current column can show;
+	 * without a layout box the edit is only floored. */
+	function normalizeCustomWidth(px: number): number {
+		const root = roots.find();
+		const max =
+			root !== null && root.offsetWidth > 0
+				? Math.max(CONTENT_MIN_PX, Math.round(fullWidthPx(root.offsetWidth)))
+				: CUSTOM_WIDTH_FALLBACK_MAX_PX;
+		return Math.min(Math.max(Math.round(px), CONTENT_MIN_PX), max);
+	}
+
+	function applyCustomWidth(px: number): void {
+		if (!Number.isFinite(px)) return;
+		const next = normalizeCustomWidth(px);
+		try {
+			window.localStorage.setItem(CUSTOM_KEY, String(next));
+		} catch {
+			/* storage unavailable — the width still applies this session */
+		}
+		dismissHint();
+		if (guideActive) endGuide(false);
+		applyTier("custom");
 	}
 
 	/* The AppFrame sets data-sidebar-collapsed on the frame element
@@ -222,6 +289,12 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 		const def = tierOf(tier);
 		const root = roots.find();
 		const customPx = readNumber(CUSTOM_KEY);
+		const customBase =
+			root === null ? Math.round(defaultWidthPx(0)) : Math.round(liveWidthPx(root));
+		const customMax =
+			root !== null && root.offsetWidth > 0
+				? Math.round(fullWidthPx(root.offsetWidth))
+				: CUSTOM_WIDTH_FALLBACK_MAX_PX;
 		/* The menu is a stable definition list: no row changes when the layout
 		 * changes or another tier is selected. Only the button reports the width
 		 * actually applied under the current column. */
@@ -257,6 +330,20 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 				note: tierDef.id === "full" ? t("tier.full.note") : undefined,
 				selected: tierDef.id === tier,
 			})),
+			custom: {
+				value: customPx,
+				base: customBase,
+				min: CONTENT_MIN_PX,
+				max: customMax,
+				step: CUSTOM_STEP_PX,
+				label: t("custom.width"),
+				decreaseLabel: t("custom.decrease"),
+				increaseLabel: t("custom.increase"),
+			},
+			hint: {
+				visible: hintVisible,
+				text: t("hint.firstRun"),
+			},
 			guide: {
 				active: guideActive,
 				dragging: guideDragging,
@@ -505,6 +592,7 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 
 	const onHandlePointerDown = (e: PointerEvent): void => {
 		if (!isHandleEvent(e)) return;
+		dismissHint();
 		const target = e.target as Element;
 		startLiveGuide(target.closest("[data-width-handle]"));
 		if (currentTier() === "custom") return;
@@ -550,6 +638,7 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 	/* ---- user actions (dispatched by the React picker) ---- */
 	const actions: PickerActions = {
 		toggleMenu(): void {
+			if (!menuOpen) dismissHint();
 			menuOpen = !menuOpen;
 			emit();
 		},
@@ -559,6 +648,7 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 			emit();
 		},
 		selectTier(tier: TierId): void {
+			dismissHint();
 			menuOpen = false;
 			/* Custom before the first drag has no width of its own: open the
 			 * right-edge guide instead of applying a value. */
@@ -568,6 +658,18 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 			}
 			endGuide(false);
 			applyTier(tier);
+		},
+		setCustomWidth(px: number): void {
+			applyCustomWidth(px);
+		},
+		stepCustomWidth(delta: number): void {
+			if (!Number.isFinite(delta)) return;
+			const current = readNumber(CUSTOM_KEY);
+			const root = roots.find();
+			const base =
+				current ??
+				(root === null ? Math.round(defaultWidthPx(0)) : Math.round(liveWidthPx(root)));
+			applyCustomWidth(base + delta);
 		},
 		cancelGuide(): void {
 			endGuide(true);
@@ -637,6 +739,7 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 		if (document.querySelector("[data-shell-overlay]") === null) return;
 		attached = true;
 		stopWaiting();
+		startHintTimer();
 		try {
 			window.localStorage.removeItem(OLD_KEY);
 		} catch {
@@ -890,6 +993,10 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 			if (guideHideTimer !== null) {
 				window.clearTimeout(guideHideTimer);
 				guideHideTimer = null;
+			}
+			if (hintTimer !== null) {
+				window.clearTimeout(hintTimer);
+				hintTimer = null;
 			}
 			if (healFrame !== null) {
 				cancelFrame(healFrame);
