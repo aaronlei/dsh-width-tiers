@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import type { WidthTierPickerProps } from "./WidthTierPicker.tsx";
 
-/** Plugin-page controls sharing the floating picker's controller. */
+/** Plugin-page controls backed by the width-tier controller. */
 export function WidthTierSettings({ usePicker, actions, title }: WidthTierPickerProps & { title: string }) {
 	const state = usePicker((snapshot) => snapshot);
 	const inputId = useId();
