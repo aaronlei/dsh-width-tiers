@@ -50,14 +50,13 @@ export function WidthTierSettings({ usePicker, actions, t }: WidthTierSettingsPr
 			<header className="dshwt-settings-head">
 				<span className="dshwt-settings-mark" aria-hidden="true">
 					<svg viewBox="0 0 16 16" width="17" height="17" fill="none" focusable="false">
-						<g stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
-							<path d="M2.5 4H8" />
-							<path d="M7.5 8H13.5" />
-							<path d="M2.5 12H8.5" />
-							<circle cx="9.5" cy="4" r="1.5" />
-							<circle cx="6" cy="8" r="1.5" />
-							<circle cx="10" cy="12" r="1.5" />
+						<g fill="currentColor">
+							<rect x="1.8" y="2.9" width="4.2" height="1.7" rx=".85" opacity=".55" />
+							<rect x="1.8" y="6.05" width="6.2" height="1.7" rx=".85" opacity=".72" />
+							<rect x="1.8" y="9.2" width="8.2" height="1.7" rx=".85" opacity=".88" />
+							<rect x="1.8" y="12.35" width="10.2" height="1.7" rx=".85" />
 						</g>
+						<rect x="13.8" y="3.2" width="1.2" height="9.6" rx=".6" fill="currentColor" opacity=".9" />
 					</svg>
 				</span>
 				<div className="dshwt-settings-headText">

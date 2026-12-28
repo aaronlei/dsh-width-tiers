@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="dsh-width-tiers">
+	<defs>
+		<linearGradient id="dshwt-icon-bg" x1="9" y1="5" x2="55" y2="61" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#6f8bff"/>
+			<stop offset=".5" stop-color="#4d6bfe"/>
+			<stop offset="1" stop-color="#6a5cff"/>
+		</linearGradient>
+		<linearGradient id="dshwt-icon-sheen" x1="10" y1="4" x2="44" y2="38" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#ffffff" stop-opacity=".3"/>
+			<stop offset=".6" stop-color="#ffffff" stop-opacity="0"/>
+		</linearGradient>
+	</defs>
+	<rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#dshwt-icon-bg)"/>
+	<rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#dshwt-icon-sheen)"/>
+	<rect x="2" y="2" width="60" height="60" rx="14.5" fill="none" stroke="#ffffff" stroke-opacity=".26"/>
+	<!-- 四条逐级变宽的横条：与浮层的档位图标同族，代表内容宽度档位。 -->
+	<g fill="#ffffff">
+		<rect x="12" y="16.5" width="14" height="5" rx="2.5" opacity=".55"/>
+		<rect x="12" y="26" width="22" height="5" rx="2.5" opacity=".72"/>
+		<rect x="12" y="35.5" width="30" height="5" rx="2.5" opacity=".88"/>
+		<rect x="12" y="45" width="38" height="5" rx="2.5"/>
+	</g>
+	<!-- 右侧竖向手柄：对应应用的拖拽调宽手柄。 -->
+	<rect x="53" y="17.5" width="3.2" height="34" rx="1.6" fill="#ffffff" opacity=".92"/>
+	<rect x="53" y="17.5" width="3.2" height="9.5" rx="1.6" fill="#d6f3ff" opacity=".55"/>
+</svg>
