@@ -154,6 +154,19 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 		}
 	}
 
+	/* 会话根不存在时（插件设置页）仍能写入应用偏好的目标：标准档返回 null 表示
+	 * 清偏好；全宽需要实时列宽，返回 undefined 交给 heal；固定档与自定义宽度
+	 * 不依赖列宽，可直接恢复。 */
+	function rootlessPreference(tier: TierId): string | null | undefined {
+		if (tier === "standard") return null;
+		if (tier === "full") return undefined;
+		if (tier === "custom") {
+			const customPx = readNumber(CUSTOM_KEY);
+			return customPx === null ? undefined : String(Math.round(customPx));
+		}
+		return String(NOMINAL_WIDTH_PX[tier]);
+	}
+
 	/* The first-run hint appears once for a fresh install (no recorded tier or
 	 * custom width) and never again once dismissed or timed out. */
 	function shouldShowFirstRunHint(): boolean {
@@ -362,7 +375,34 @@ export function createWidthTiers(options: WidthTiersOptions): WidthTiersControll
 
 	function applyContentWidth(tier: TierId): void {
 		const root = roots.find();
-		if (root === null) return;
+		/* 插件设置页打开时会话面板已卸载，此时没有宽度根可写。宽度偏好不依赖
+		 * 列宽，先写进应用偏好，回到会话时应用才能直接恢复成正确的宽度，不必等
+		 * 控制器的重试退避结束；标准档则清掉偏好，全宽依赖实时列宽，等根挂载后
+		 * 由 heal 重新计算。 */
+		if (root === null) {
+			const preference = rootlessPreference(tier);
+			if (preference === undefined) return;
+			if (preference === null) {
+				try {
+					window.localStorage.removeItem(APP_PREF_KEY);
+				} catch {
+					/* storage unavailable: nothing persisted to clear */
+				}
+				preferenceOwned = false;
+				preferenceWritten = null;
+			} else {
+				try {
+					if (window.localStorage.getItem(APP_PREF_KEY) !== preference) {
+						window.localStorage.setItem(APP_PREF_KEY, preference);
+						preferenceOwned = true;
+						preferenceWritten = preference;
+					}
+				} catch {
+					/* storage unavailable: heal still applies once the conversation mounts */
+				}
+			}
+			return;
+		}
 		/* Write on the root itself: it declares `--dsh-chat-content-width`, and
 		 * the app registers `--dsh-chat-user-width` as non-inherited, so a value
 		 * on an ancestor never reaches the `var()` that resolves it. */
