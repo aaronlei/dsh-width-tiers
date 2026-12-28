@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
 import { WidthTierSettings } from "../src/client/WidthTierSettings.tsx";
 import { WidthTierPicker } from "../src/client/WidthTierPicker.tsx";
-import { zh } from "../src/client/locales.ts";
+import { en, zh, type TFunction } from "../src/client/locales.ts";
 import type { PickerActions, PickerSnapshot } from "../src/client/picker-state.ts";
 
 /** Build a complete snapshot for one tier. */
@@ -320,41 +320,111 @@ describe("WidthTierPicker", () => {
 });
 
 
+/** 本地化翻译：测试里只需要 zh / en，占位符按 `{name}` 替换。 */
+function translateFrom(dictionary: typeof zh | typeof en): TFunction {
+	return (key, values) => {
+		let text: string = dictionary[key] ?? key;
+		if (values !== undefined) {
+			text = text.replace(/\{(\w+)\}/g, (match, name: string) =>
+				name in values ? String(values[name]) : match,
+			);
+		}
+		return text;
+	};
+}
+
 describe("plugin settings", () => {
-	it("selects tiers and edits a clamped custom width through the shared actions", () => {
-		const selectTier = vi.fn();
-		const setCustomWidth = vi.fn();
-		const actions = {
-			selectTier, setCustomWidth, stepCustomWidth: vi.fn(),
-			toggleMenu: vi.fn(), closeMenu: vi.fn(), cancelGuide: vi.fn(), measureGuide: vi.fn(),
+	function makeActions(): PickerActions {
+		return {
+			selectTier: vi.fn(),
+			setCustomWidth: vi.fn(),
+			stepCustomWidth: vi.fn(),
+			toggleMenu: vi.fn(),
+			closeMenu: vi.fn(),
+			cancelGuide: vi.fn(),
+			measureGuide: vi.fn(),
 		};
-		const state = snapshot();
-		render(<WidthTierSettings title="对话宽度" usePicker={(select) => select(state)} actions={actions} />);
-		fireEvent.click(screen.getByRole("button", { name: "超宽 1400px" }));
-		expect(selectTier).toHaveBeenCalledWith("ultra");
-		const input = screen.getByRole("spinbutton", { name: "自定义宽度" });
-		fireEvent.change(input, { target: { value: "9999" } });
-		fireEvent.keyDown(input, { key: "Enter" });
-		expect(setCustomWidth).toHaveBeenLastCalledWith(state.custom.max);
-		fireEvent.change(input, { target: { value: "" } });
-		fireEvent.blur(input);
-		expect(setCustomWidth).toHaveBeenCalledTimes(1);
-		expect((input as HTMLInputElement).value).toBe(String(state.custom.base));
+	}
+
+	function mount(state: PickerSnapshot, actions: PickerActions, t = translateFrom(zh)) {
+		return render(
+			<WidthTierSettings t={t} usePicker={(select) => select(state)} actions={actions} />,
+		);
+	}
+
+	it("renders the card heading, tier tiles, custom stepper and range hint", () => {
+		mount(snapshot(), makeActions());
+		expect(screen.getByRole("heading", { name: zh["settings.width"] })).toBeDefined();
+		expect(screen.getByRole("group", { name: zh["settings.tiers"] })).toBeDefined();
+		expect(screen.getByRole("spinbutton", { name: zh["custom.width"] })).toBeDefined();
+		expect(screen.getByText(/640–1824px/)).toBeDefined();
 	});
 
-	it("reflects changes from the floating picker and uses a width for the custom tier", () => {
-		const setCustomWidth = vi.fn();
-		const actions = {
-			selectTier: vi.fn(), setCustomWidth, stepCustomWidth: vi.fn(),
-			toggleMenu: vi.fn(), closeMenu: vi.fn(), cancelGuide: vi.fn(), measureGuide: vi.fn(),
-		};
+	it("selects a tier, clamps a typed width and discards an empty draft", () => {
+		const actions = makeActions();
+		const state = snapshot();
+		mount(state, actions);
+		fireEvent.click(screen.getByRole("button", { name: /超宽/ }));
+		expect(actions.selectTier).toHaveBeenCalledWith("ultra");
+		fireEvent.click(screen.getByRole("button", { name: /标准/ }));
+		expect(actions.selectTier).toHaveBeenLastCalledWith("standard");
+		const input = screen.getByRole("spinbutton", { name: zh["custom.width"] }) as HTMLInputElement;
+		expect(input.value).toBe("");
+		expect(input.placeholder).toBe(zh["value.custom.unset"]);
+		fireEvent.change(input, { target: { value: "9999" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(actions.setCustomWidth).toHaveBeenLastCalledWith(state.custom.max);
+		fireEvent.change(input, { target: { value: "" } });
+		fireEvent.blur(input);
+		expect(actions.setCustomWidth).toHaveBeenCalledTimes(1);
+		expect(input.value).toBe("");
+	});
+
+	it("steps the custom width and disables the step at the range edge", () => {
+		const actions = makeActions();
+		const unset = mount(snapshot(), actions);
+		const steps = [
+			screen.getByRole("button", { name: zh["custom.decrease"] }) as HTMLButtonElement,
+			screen.getByRole("button", { name: zh["custom.increase"] }) as HTMLButtonElement,
+		];
+		expect(steps.every((button) => button.disabled)).toBe(true);
+		unset.unmount();
+
+		const state = snapshot({ custom: { ...snapshot().custom, value: 640 } });
+		mount(state, actions);
+		const decrease = screen.getByRole("button", { name: zh["custom.decrease"] }) as HTMLButtonElement;
+		expect(decrease.disabled).toBe(true);
+		fireEvent.click(screen.getByRole("button", { name: zh["custom.increase"] }));
+		expect(actions.stepCustomWidth).toHaveBeenCalledWith(10);
+	});
+
+	it("focuses the field for an unset custom tier, applies a recorded one and follows snapshot changes", () => {
+		const actions = makeActions();
 		let state = snapshot();
-		const props = { title: "对话宽度", usePicker: <T,>(select: (s: PickerSnapshot) => T) => select(state), actions };
-		const view = render(<WidthTierSettings {...props} />);
-		fireEvent.click(screen.getByRole("button", { name: "自定义 未设置" }));
-		expect(setCustomWidth).toHaveBeenCalledWith(state.custom.base);
+		const view = mount(state, actions);
+		const input = screen.getByRole("spinbutton", { name: zh["custom.width"] }) as HTMLInputElement;
+		fireEvent.click(screen.getByRole("button", { name: /自定义/ }));
+		expect(actions.setCustomWidth).not.toHaveBeenCalled();
+		expect(actions.selectTier).not.toHaveBeenCalled();
+		expect(document.activeElement).toBe(input);
+
 		state = snapshot({ custom: { ...state.custom, value: 1200 } });
-		view.rerender(<WidthTierSettings {...props} />);
-		expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe("1200");
+		view.rerender(
+			<WidthTierSettings t={translateFrom(zh)} usePicker={(select) => select(state)} actions={actions} />,
+		);
+		expect(input.value).toBe("1200");
+		fireEvent.click(screen.getByRole("button", { name: /自定义/ }));
+		expect(actions.selectTier).toHaveBeenCalledWith("custom");
+	});
+
+	it("re-renders the heading from the injected locale seat", () => {
+		const actions = makeActions();
+		const state = snapshot();
+		const view = mount(state, actions);
+		expect(screen.getByRole("heading", { name: "对话宽度" })).toBeDefined();
+		view.rerender(
+			<WidthTierSettings t={translateFrom(en)} usePicker={(select) => select(state)} actions={actions} />,
+		);
+		expect(screen.getByRole("heading", { name: "Chat width" })).toBeDefined();
 	});
 });

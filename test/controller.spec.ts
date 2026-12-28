@@ -164,6 +164,35 @@ describe("width tiers controller", () => {
 		expect(localStorage.getItem(KEY)).toBe("medium");
 	});
 
+	it("clears the persisted width preference for standard while the conversation is unmounted", () => {
+		const c = makeController();
+		c.actions.selectTier("medium");
+		expect(root.style.getPropertyValue("--dsh-chat-user-width")).toBe("1120px");
+		expect(localStorage.getItem(APP_PREF_KEY)).toBe("1120");
+
+		/* 插件设置页打开时 main 只渲染 plugins 这个 keyed entry，会话根已卸载。 */
+		root.remove();
+
+		c.actions.selectTier("standard");
+		expect(localStorage.getItem(KEY)).toBe("standard");
+		expect(localStorage.getItem(APP_PREF_KEY)).toBeNull();
+		expect(document.body.getAttribute(TIER_ATTR)).toBe("standard");
+	});
+
+	it("persists root-independent width preferences while the conversation is unmounted", () => {
+		const c = makeController();
+		root.remove();
+
+		c.actions.selectTier("wide");
+		expect(localStorage.getItem(KEY)).toBe("wide");
+		expect(localStorage.getItem(APP_PREF_KEY)).toBe("1280");
+
+		c.actions.setCustomWidth(1000);
+		expect(localStorage.getItem(CUSTOM_KEY)).toBe("1000");
+		expect(localStorage.getItem(KEY)).toBe("custom");
+		expect(localStorage.getItem(APP_PREF_KEY)).toBe("1000");
+	});
+
 	it("publishes the width on the element that resolves it, not its parent", () => {
 		/* DSH 0.2.3 registers `--dsh-chat-user-width` with `inherits: false`, so a
 		 * value on the parent never reaches the `var()` that resolves the
