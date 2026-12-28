@@ -1,6 +1,6 @@
 {
   "name": "dsh-width-tiers",
-  "version": "2.0.5",
+  "version": "2.1.0",
   "description": "DSH Web client plugin: chat content width tiers (standard / medium / wide / ultra / full / custom) with a floating picker button and a plugin settings page. Drives the native width axis, so the built-in drag handles keep working. Supports DSH 0.2.x / 0.3.x / 0.4.x (>=0.2.2-rc.3 <0.5.0-0). UI copy follows the app language (zh / en / ja / es / fr / de / ru / pt).",
   "license": "MIT",
   "author": "aaronlei",

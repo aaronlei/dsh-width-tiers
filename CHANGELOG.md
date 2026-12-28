@@ -1,5 +1,41 @@
 # Changelog
 
+## [2.1.0] - 2026-12-29
+
+### Added
+
+- **Plugin settings page width controls.** The Plugins → Width tiers →
+  Settings page now provides the same six tiers and exact custom-width input
+  (px, − / + 10px) as the floating picker. Both entries share one controller
+  and injection surface, so changes stay in sync immediately and persist.
+- **Custom plugin icon.** A new 64×64 `icon.svg` (blue-purple rounded tile
+  with four ascending bars and a right-hand width handle) is declared in
+  `package.json` and shipped in `files`; plugin lists and cards use it, and
+  the settings card mark uses the matching monochrome four-bar glyph.
+- **DSH 0.4 support.** `engines.dsh` is now `>=0.2.2-rc.3 <0.5.0-0`, covering
+  DSH 0.2.x / 0.3.x / 0.4.x; the README compatibility notes and package
+  description are updated accordingly.
+
+### Fixed
+
+- **Settings page without a session root.** Choosing Standard clears the
+  width preference first; choosing a fixed tier or a custom width writes the
+  app preference first, so both resume immediately when a session returns
+  instead of waiting for a retry backoff. With no recorded custom width, the
+  input shows "Not set", the step buttons are disabled, and picking Custom
+  only focuses the input.
+- **Localized settings title.** The settings title is rendered through the
+  slot's `t` seat and follows UI language changes instead of being frozen by
+  a cached inject result.
+
+### Verified
+
+- **Checked on DSH 0.4.0-rc.1 in the live Web UI.** The Web-profile smoke run
+  passes 27 checks covering the floating picker, the settings card,
+  tier / custom / full / standard switching, width preference persistence
+  and Chinese/English switching. 63 unit tests pass (8 new), along with
+  typecheck, build and `verify:client`.
+
 ## [2.0.5] - 2026-12-18
 
 ### Added
