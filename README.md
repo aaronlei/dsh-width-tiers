@@ -11,7 +11,7 @@
   <a href="https://github.com/aaronlei/dsh-width-tiers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/aaronlei/dsh-width-tiers?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square"></a>
   <a href="https://www.npmjs.com/package/dsh-width-tiers"><img alt="Node version" src="https://img.shields.io/node/v/dsh-width-tiers?style=flat-square"></a>
-  <a href="#compatibility"><img alt="DSH 0.2.x / 0.3.x / 0.4.x" src="https://img.shields.io/badge/DSH-0.2.x%20%7C%200.3.x%20%7C%200.4.x-blue?style=flat-square"></a>
+  <a href="#compatibility"><img alt="DSH 0.2.2+ / 0.3.x / 0.4.x" src="https://img.shields.io/badge/DSH-0.2.2%2B%20%7C%200.3.x%20%7C%200.4.x-blue?style=flat-square"></a>
 </p>
 
 ## Tiers
@@ -42,6 +42,9 @@ sidebar, so selecting it can widen the column and change its own value.
 - A custom width can be typed exactly in the menu or stepped with − / + in
   10px steps; values are clamped to the current column's 640px–maximum range,
   and native handle drags still record custom.
+- The plugin's settings page (Plugins → Width tiers → Settings) offers the same
+  tier tiles, custom width field and − / + steppers; changes are persisted and
+  apply when you return to a conversation.
 - On first install a one-time hint points at the picker and keeps the button
   fully visible until dismissed.
 - A native drag closes an open menu, and the settled width is announced through
@@ -61,7 +64,8 @@ dsh plugin --profile web add dsh-width-tiers
 ```
 
 Restart `dsh web`, then hard-refresh the page. A six-bar picker appears at the
-bottom-right.
+bottom-right, and the same controls are available on the plugin's Settings tab
+(Plugins → Width tiers → Settings).
 
 For a local checkout:
 
@@ -71,8 +75,9 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 ## Usage
 
-- Open Plugins → Width tiers → Settings to choose a tier or enter a custom
-  width. These controls share the floating picker's state and update it immediately.
+- The plugin's settings page (Plugins → Width tiers → Settings) offers the same
+  tier tiles, custom width entry and − / + steppers; changes apply when you
+  return to a conversation.
 - Click the picker and choose a tier.
 - Enter an exact custom width in the menu field and press Enter, or use − / +;
   this switches to `Custom` and keeps the menu open for further adjustments.
@@ -87,6 +92,10 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 - Mounts the picker into the frame-wide `shell.overlay` slot; the plugin fiber
   owns the controller lifetime, so no listeners or timers outlive it.
+- Also contributes a card to the plugin page's `plugins.bundle.config` slot
+  (keyed by the bundle's package name, `dsh-width-tiers`), so the plugin
+  Settings tab renders the same controls; both views share one controller and
+  one injected prop face.
 - The controller publishes an immutable snapshot (tier, menu, guide); the React
   picker renders it and dispatches actions, so the view can remount without
   rebuilding observers.
@@ -103,19 +112,21 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 ## Compatibility
 
-- DSH Web 0.2.x / 0.3.x / 0.4.x with a `web` or Desktop profile (`shell.overlay` slot and `slots`
-  service); declared in `engines.dsh` as `>=0.2.2-rc.3 <0.5.0-0`.
+- DSH Web 0.2.x / 0.3.x / 0.4.x with a `web` profile: the floating picker uses
+  `shell.overlay`, the settings card uses `plugins.bundle.config` (keyed by the
+  bundle's package name) and both use the `slots` service; declared in
+  `engines.dsh` as `>=0.2.2-rc.3 <0.5.0-0`.
 - Width axis checked against DSH 0.2.2-rc.3, 0.2.3-alpha.2 and 0.3.0-rc.4 in
   the live Web UI: 640px floor, 176px handle budget, `--dsh-chat-*` variables,
   `data-width-handle`, layout/locale services.
+- DSH 0.4.0-rc.1: smoke-tested on the Web profile (Linux) in the live UI —
+  floating picker, plugin Settings card, tier / custom / full / standard
+  selection, persisted width preference and the resolved chat width.
+  `plugins.bundle.config` exists since 0.2.2-rc.3, but the settings card
+  itself has not been live-tested on 0.2.x / 0.3.x. Native handle drags were
+  not exercised in this smoke run.
 - Narrow screens: the picker hides while the sidebar drawer
   (`data-sidebar-drawer`) is open and follows the on-screen keyboard.
-
-Verified on DSH Desktop 0.4.0-rc.1 with dsh-theme-claude 1.4.1. Ultra and Full widen both the
-transcript and composer. Full collapses the left sidebar, and the selected
-tier survives a page reload. All 57 tests, type checking, build,
-and client bundle verification pass. The native width and slot APIs are
-compatible. The plugin settings page uses the same controller and width preference.
 
 ## Development
 
@@ -123,14 +134,14 @@ compatible. The plugin settings page uses the same controller and width preferen
 pnpm install
 pnpm build        # src/ -> lib/ (host entry + loader-wrapped client bundle)
 pnpm typecheck
-pnpm test         # vitest: controller (jsdom) + picker component suites
+pnpm test         # vitest: controller (jsdom) + picker/settings component suites
 pnpm verify:client
 ```
 
 The sources live in `src/` (`src/index.ts` is the no-op host entry, the
 feature lives in `src/client/`); `lib/` is the built, published payload. The
 vitest suites import the sources directly: the controller runs under jsdom and
-the picker is rendered with Testing Library, so no live DSH instance is
+the picker and settings card are rendered with Testing Library, so no live DSH instance is
 required. `verify:client` checks the built bundle contract. Development needs
 Node 22+ and pnpm.
 
