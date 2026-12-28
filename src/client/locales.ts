@@ -3,6 +3,7 @@ export const NS = "width-tiers";
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
+	"settings.width": "对话宽度",
 	"tier.standard": "标准",
 	"tier.medium": "中等",
 	"tier.wide": "宽",
@@ -27,6 +28,7 @@ export type CopyKey = keyof typeof zh;
 
 /** English dictionary, checked complete against the zh key set. */
 export const en: Record<CopyKey, string> = {
+	"settings.width": "Chat width",
 	"tier.standard": "Standard",
 	"tier.medium": "Medium",
 	"tier.wide": "Wide",
@@ -48,6 +50,7 @@ export const en: Record<CopyKey, string> = {
 
 /** Japanese dictionary, checked complete against the zh key set. */
 export const ja: Record<CopyKey, string> = {
+	"settings.width": "会話の幅",
 	"tier.standard": "標準",
 	"tier.medium": "中",
 	"tier.wide": "ワイド",
@@ -69,6 +72,7 @@ export const ja: Record<CopyKey, string> = {
 
 /** Spanish dictionary, checked complete against the zh key set. */
 export const es: Record<CopyKey, string> = {
+	"settings.width": "Ancho del chat",
 	"tier.standard": "Estándar",
 	"tier.medium": "Medio",
 	"tier.wide": "Ancho",
@@ -90,6 +94,7 @@ export const es: Record<CopyKey, string> = {
 
 /** French dictionary, checked complete against the zh key set. */
 export const fr: Record<CopyKey, string> = {
+	"settings.width": "Largeur de la conversation",
 	"tier.standard": "Standard",
 	"tier.medium": "Moyen",
 	"tier.wide": "Large",
@@ -111,6 +116,7 @@ export const fr: Record<CopyKey, string> = {
 
 /** German dictionary, checked complete against the zh key set. */
 export const de: Record<CopyKey, string> = {
+	"settings.width": "Chatbreite",
 	"tier.standard": "Standard",
 	"tier.medium": "Mittel",
 	"tier.wide": "Breit",
@@ -132,6 +138,7 @@ export const de: Record<CopyKey, string> = {
 
 /** Russian dictionary, checked complete against the zh key set. */
 export const ru: Record<CopyKey, string> = {
+	"settings.width": "Ширина чата",
 	"tier.standard": "Стандартная",
 	"tier.medium": "Средняя",
 	"tier.wide": "Широкая",
@@ -153,6 +160,7 @@ export const ru: Record<CopyKey, string> = {
 
 /** Brazilian Portuguese dictionary, checked complete against the zh key set. */
 export const pt: Record<CopyKey, string> = {
+	"settings.width": "Largura da conversa",
 	"tier.standard": "Padrão",
 	"tier.medium": "Médio",
 	"tier.wide": "Largo",

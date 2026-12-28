@@ -5,6 +5,7 @@ import {
 } from "./controller.ts";
 import { dictionaries, NS, type TFunction } from "./locales.ts";
 import type { PickerActions, PickerSource } from "./picker-state.ts";
+import { WidthTierSettings } from "./WidthTierSettings.tsx";
 import { WidthTierPicker } from "./WidthTierPicker.tsx";
 
 /** Locale service surface the plugin entry needs: registration plus wakeups. */
@@ -21,6 +22,7 @@ interface OverlayInjected {
 
 /** One `shell.overlay` registration; the renderer derives component props. */
 interface OverlayRegistration {
+	key?: string;
 	name: string;
 	id: string;
 	order?: number;
@@ -31,7 +33,7 @@ interface OverlayRegistration {
 /** Slot service slice the plugin entry needs. */
 interface SlotsService {
 	inject(name: string, callback: () => unknown): void;
-	register(options: OverlayRegistration, component: typeof WidthTierPicker): () => void;
+	register(options: OverlayRegistration, component: typeof WidthTierPicker | typeof WidthTierSettings): () => void;
 }
 
 /** Cordis client context surface used by this plugin. */
@@ -78,6 +80,18 @@ export function apply(ctx: ClientContext): void {
 		hooks: { picker: controller.source },
 		actions: controller.actions,
 	};
+	ctx.slots.inject("plugins.bundle.config", () =>
+		ctx.slots.register(
+			{
+				name: "plugins.bundle.config",
+				id: "width-tiers-settings",
+				key: "dsh-width-tiers",
+				locale: NS,
+				inject: () => ({ ...injected, title: t("settings.width") }),
+			},
+			WidthTierSettings,
+		),
+	);
 	ctx.slots.inject("shell.overlay", () =>
 		ctx.slots.register(
 			{

@@ -3,6 +3,9 @@
  * dark palettes; every selector is scoped to this plugin's own ids and classes.
  */
 const css = [
+	".dshwt-settings{margin:0;padding:16px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;color:var(--dsw-alias-label-primary)}",
+	".dshwt-settings-tiers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.dshwt-settings button{padding:8px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-specific-menu);color:inherit;font:inherit;cursor:pointer}.dshwt-settings button[aria-pressed=true]{border-color:var(--dsw-alias-label-primary)}.dshwt-settings button:disabled{opacity:.5;cursor:default}",
+	".dshwt-settings-custom{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dshwt-settings-custom input{width:100px;padding:8px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-specific-menu);color:inherit;font:inherit}",
 	"#dsh-wide-toggle{position:fixed;right:10px;bottom:calc(216px + var(--dsh-width-keyboard-inset,0px) + env(safe-area-inset-bottom,0px));z-index:999;display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:50%;overflow:hidden;background:var(--dsw-alias-button-floating-fill);color:var(--dsw-alias-label-secondary);box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;opacity:.72;transition:opacity .2s ease,width .2s ease,border-radius .2s ease,background .2s ease,color .2s ease}",
 	"#dsh-wide-toggle::after{content:'';position:fixed;right:10px;bottom:calc(216px + var(--dsh-width-keyboard-inset,0px) + env(safe-area-inset-bottom,0px));width:36px;height:36px;pointer-events:auto}",
 	".dshwt-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}",

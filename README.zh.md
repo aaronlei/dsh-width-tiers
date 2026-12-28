@@ -11,7 +11,7 @@
   <a href="https://github.com/aaronlei/dsh-width-tiers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/aaronlei/dsh-width-tiers?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square"></a>
   <a href="https://www.npmjs.com/package/dsh-width-tiers"><img alt="Node version" src="https://img.shields.io/node/v/dsh-width-tiers?style=flat-square"></a>
-  <a href="#兼容性"><img alt="DSH 0.2.x / 0.3.x" src="https://img.shields.io/badge/DSH-0.2.x%20%7C%200.3.x-blue?style=flat-square"></a>
+  <a href="#兼容性"><img alt="DSH 0.2.x / 0.3.x / 0.4.x" src="https://img.shields.io/badge/DSH-0.2.x%20%7C%200.3.x%20%7C%200.4.x-blue?style=flat-square"></a>
 </p>
 
 ## 档位
@@ -65,6 +65,8 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 ## 使用
 
+- 打开「插件 → 宽度档位 → 设置」，可选择档位或输入自定义宽度，
+  与悬浮按钮共用状态并即时同步。
 - 点击圆形按钮选择档位。
 - 在菜单输入框里输入自定义宽度并按 Enter，或用 − / + 步进；会切到「自定义」
   并保持菜单打开，便于继续微调。
@@ -89,12 +91,16 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 ## 兼容性
 
-- DSH Web 0.2.x / 0.3.x，带 `web` profile（`shell.overlay` 插槽与 `slots`
-  服务）；`engines.dsh` 声明为 `>=0.2.2-rc.3 <0.4.0`。
+- DSH Web 0.2.x / 0.3.x / 0.4.x，带 `web` 或 Desktop profile（`shell.overlay` 插槽与 `slots`
+  服务）；`engines.dsh` 声明为 `>=0.2.2-rc.3 <0.5.0-0`。
 - 宽度轴已按 DSH 0.2.2-rc.3、0.2.3-alpha.2 与 0.3.0-rc.4 在真实 Web UI 中实测：
   640px 下限、176px 手柄预留、`--dsh-chat-*` 变量、`data-width-handle`、layout/locale 服务。
 - 窄屏适配侧栏抽屉（`data-sidebar-drawer`）：抽屉打开时隐藏选择器；
   软键盘弹出时按钮与菜单随之上移。
+
+已在 DSH Desktop 0.4.0-rc.1 和 Claude 主题 1.4.1 上验证。超宽和全宽可同时扩展正文与输入框，全宽会收起
+左侧栏，刷新后保留所选档位。57 项测试、类型检查、构建和客户端包检查
+通过。原生宽度与插槽接口兼容，插件设置页与悬浮按钮共用宽度控制器。
 
 ## 开发
 

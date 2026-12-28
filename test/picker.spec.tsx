@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
+import { WidthTierSettings } from "../src/client/WidthTierSettings.tsx";
 import { WidthTierPicker } from "../src/client/WidthTierPicker.tsx";
 import { zh } from "../src/client/locales.ts";
 import type { PickerActions, PickerSnapshot } from "../src/client/picker-state.ts";
@@ -315,5 +316,45 @@ describe("WidthTierPicker", () => {
 		const plainButton = screen.getByRole("button", { name: /点击选择档位/ });
 		expect(hiddenHint?.hasAttribute("hidden")).toBe(true);
 		expect(plainButton.classList.contains("hint")).toBe(false);
+	});
+});
+
+
+describe("plugin settings", () => {
+	it("selects tiers and edits a clamped custom width through the shared actions", () => {
+		const selectTier = vi.fn();
+		const setCustomWidth = vi.fn();
+		const actions = {
+			selectTier, setCustomWidth, stepCustomWidth: vi.fn(),
+			toggleMenu: vi.fn(), closeMenu: vi.fn(), cancelGuide: vi.fn(), measureGuide: vi.fn(),
+		};
+		const state = snapshot();
+		render(<WidthTierSettings title="对话宽度" usePicker={(select) => select(state)} actions={actions} />);
+		fireEvent.click(screen.getByRole("button", { name: "超宽 1400px" }));
+		expect(selectTier).toHaveBeenCalledWith("ultra");
+		const input = screen.getByRole("spinbutton", { name: "自定义宽度" });
+		fireEvent.change(input, { target: { value: "9999" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(setCustomWidth).toHaveBeenLastCalledWith(state.custom.max);
+		fireEvent.change(input, { target: { value: "" } });
+		fireEvent.blur(input);
+		expect(setCustomWidth).toHaveBeenCalledTimes(1);
+		expect((input as HTMLInputElement).value).toBe(String(state.custom.base));
+	});
+
+	it("reflects changes from the floating picker and uses a width for the custom tier", () => {
+		const setCustomWidth = vi.fn();
+		const actions = {
+			selectTier: vi.fn(), setCustomWidth, stepCustomWidth: vi.fn(),
+			toggleMenu: vi.fn(), closeMenu: vi.fn(), cancelGuide: vi.fn(), measureGuide: vi.fn(),
+		};
+		let state = snapshot();
+		const props = { title: "对话宽度", usePicker: <T,>(select: (s: PickerSnapshot) => T) => select(state), actions };
+		const view = render(<WidthTierSettings {...props} />);
+		fireEvent.click(screen.getByRole("button", { name: "自定义 未设置" }));
+		expect(setCustomWidth).toHaveBeenCalledWith(state.custom.base);
+		state = snapshot({ custom: { ...state.custom, value: 1200 } });
+		view.rerender(<WidthTierSettings {...props} />);
+		expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe("1200");
 	});
 });

@@ -11,7 +11,7 @@
   <a href="https://github.com/aaronlei/dsh-width-tiers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/aaronlei/dsh-width-tiers?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square"></a>
   <a href="https://www.npmjs.com/package/dsh-width-tiers"><img alt="Node version" src="https://img.shields.io/node/v/dsh-width-tiers?style=flat-square"></a>
-  <a href="#compatibility"><img alt="DSH 0.2.x / 0.3.x" src="https://img.shields.io/badge/DSH-0.2.x%20%7C%200.3.x-blue?style=flat-square"></a>
+  <a href="#compatibility"><img alt="DSH 0.2.x / 0.3.x / 0.4.x" src="https://img.shields.io/badge/DSH-0.2.x%20%7C%200.3.x%20%7C%200.4.x-blue?style=flat-square"></a>
 </p>
 
 ## Tiers
@@ -71,6 +71,8 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 ## Usage
 
+- Open Plugins → Width tiers → Settings to choose a tier or enter a custom
+  width. These controls share the floating picker's state and update it immediately.
 - Click the picker and choose a tier.
 - Enter an exact custom width in the menu field and press Enter, or use − / +;
   this switches to `Custom` and keeps the menu open for further adjustments.
@@ -101,13 +103,19 @@ dsh plugin --profile web add link:/path/to/dsh-width-tiers
 
 ## Compatibility
 
-- DSH Web 0.2.x / 0.3.x with a `web` profile (`shell.overlay` slot and `slots`
-  service); declared in `engines.dsh` as `>=0.2.2-rc.3 <0.4.0`.
+- DSH Web 0.2.x / 0.3.x / 0.4.x with a `web` or Desktop profile (`shell.overlay` slot and `slots`
+  service); declared in `engines.dsh` as `>=0.2.2-rc.3 <0.5.0-0`.
 - Width axis checked against DSH 0.2.2-rc.3, 0.2.3-alpha.2 and 0.3.0-rc.4 in
   the live Web UI: 640px floor, 176px handle budget, `--dsh-chat-*` variables,
   `data-width-handle`, layout/locale services.
 - Narrow screens: the picker hides while the sidebar drawer
   (`data-sidebar-drawer`) is open and follows the on-screen keyboard.
+
+Verified on DSH Desktop 0.4.0-rc.1 with dsh-theme-claude 1.4.1. Ultra and Full widen both the
+transcript and composer. Full collapses the left sidebar, and the selected
+tier survives a page reload. All 57 tests, type checking, build,
+and client bundle verification pass. The native width and slot APIs are
+compatible. The plugin settings page uses the same controller and width preference.
 
 ## Development
 
